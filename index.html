@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0d1117"><meta name="description" content="An offline-friendly personal habit tracker.">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Habit Garden</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1117;--panel:#161b22;--line:#30363d;--muted:#8b949e;--text:#e6edf3;--green:#39d353;--green2:#26a641;--green3:#006d32;--green4:#0e4429}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1120px;margin:auto;padding:30px 20px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px}
+h1{font-size:27px;letter-spacing:-.7px;margin:0}.sub,.muted{color:var(--muted)}.sub{margin-top:4px}.pill{border:1px solid var(--line);border-radius:999px;padding:6px 11px;color:var(--muted);font-size:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:17px;margin-bottom:15px}
+h2{font-size:16px;margin:0 0 13px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:15px}.stat{background:#0d1117;border:1px solid var(--line);border-radius:10px;padding:13px}.stat strong{display:block;font-size:24px;line-height:1.3}.stat span{font-size:12px;color:var(--muted)}
+.add{display:flex;gap:9px;flex-wrap:wrap}input,button{font:inherit}input{background:#0d1117;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:9px 11px;outline:none}input:focus{border-color:#58a6ff}.add input{flex:1;min-width:180px}
+button{border:1px solid var(--line);background:#21262d;color:var(--text);border-radius:7px;padding:8px 12px;cursor:pointer}button:hover:not(:disabled){background:#30363d}button:disabled{opacity:.55;cursor:not-allowed}button.primary{background:#238636;border-color:#2ea043;color:white}
+.habit{border:1px solid var(--line);border-radius:10px;padding:15px;margin-top:13px;background:#0d1117}.habit-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}.habit-name{font-weight:650;font-size:15px;overflow-wrap:anywhere}.habit-meta{color:var(--muted);font-size:12px;margin-top:3px}.streak{color:#e3b341;font-weight:650}.actions{display:flex;gap:7px;align-items:center}.small{font-size:12px;padding:5px 8px;color:var(--muted)}
+.graph-scroll{overflow-x:auto;padding:2px 1px 6px}.graph-area{min-width:650px}.months{height:19px;position:relative;margin-left:27px;color:var(--muted);font-size:11px}.month-label{position:absolute;white-space:nowrap}.graph-line{display:flex;gap:9px}.weekday{display:grid;grid-template-rows:repeat(7,12px);gap:4px;width:14px;color:var(--muted);font-size:9px;line-height:12px}.weekday span{height:12px}
+.graph{display:grid;grid-template-rows:repeat(7,12px);grid-auto-flow:column;grid-auto-columns:12px;gap:4px;min-width:max-content}.day{width:12px;height:12px;border-radius:2px;background:#21262d;border:0;padding:0;position:relative}.day[data-level="1"]{background:var(--green4)}.day[data-level="2"]{background:var(--green3)}.day[data-level="3"]{background:var(--green2)}.day[data-level="4"]{background:var(--green)}.day:hover:not(:disabled){outline:2px solid #e6edf3;outline-offset:1px}.day:focus-visible{outline:2px solid #58a6ff;outline-offset:2px}.day:disabled{opacity:1}
+.legend{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:11px;margin-top:9px}.legend-scale{display:flex;gap:4px;align-items:center}.legend .day{display:inline-block}
+.empty{color:var(--muted);text-align:center;padding:23px 8px}.foot{color:var(--muted);font-size:12px;margin-top:17px}.danger{color:#ff7b72}.hidden{display:none}.today-status{font-size:12px;color:var(--muted);margin-top:8px}.today-status.done{color:var(--green)}
+@media(max-width:650px){main{padding:22px 12px 45px}.top{align-items:flex-start;flex-direction:column}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.habit{padding:12px}.habit-head{align-items:flex-start}.actions{flex-wrap:wrap;justify-content:flex-end}}
+</style>
+</head>
+<body><main>
+<header class="top"><div><h1>Habit Garden</h1><div class="sub">A year of small steps, one day at a time.</div></div><div class="pill" id="storageState">● Saved on this device</div></header>
+<section class="stats" aria-label="Dashboard">
+ <div class="stat"><strong id="habitCount">0</strong><span>Habits</span></div>
+ <div class="stat"><strong id="todayCount">0/0</strong><span>Completed today</span></div>
+ <div class="stat"><strong id="longestStreak">0</strong><span>Best current streak</span></div>
+ <div class="stat"><strong id="yearCount">0</strong><span>Completions this year</span></div>
+</section>
+<section class="panel"><h2>Add a habit</h2><form class="add" id="addForm"><input id="habitInput" maxlength="60" placeholder="e.g. Read, practice piano, go for a walk" aria-label="New habit name" required><button class="primary" type="submit">＋ Add habit</button></form></section>
+<section class="panel"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">Your habits</h2><div class="pill" id="yearLabel"></div></div><div id="habits"></div><div class="empty" id="empty">No habits yet. Add one above to start your tracker.</div></section>
+<div class="foot">Tap today's square or use “Mark today” to record a completion. Past and future dates are read-only: once a day has passed without a completion, it cannot be backfilled, so a broken streak cannot be restored. Data is stored in this browser on this device. Export backups regularly.</div>
+<div style="display:flex;gap:8px;margin-top:13px;flex-wrap:wrap"><button id="exportBtn">Export backup</button><button id="importBtn">Import backup</button><input id="importFile" type="file" accept="application/json" class="hidden"></div>
+</main>
+<script>
+(()=>{'use strict';
+const KEY='habit-garden-data-v2',now=new Date();now.setHours(0,0,0,0);const year=now.getFullYear();
+const iso=d=>{const x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)};
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fmt=s=>parse(s).toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+const todayKey=iso(now),uid=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
+let habits=[];try{habits=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(habits))habits=[]}catch(e){habits=[]}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(habits));document.getElementById('storageState').textContent='● Saved on this device'}catch(e){document.getElementById('storageState').textContent='Storage unavailable';alert('Could not save in this browser. Export a backup if possible.')}}
+function streak(days){const set=new Set(days);let d=new Date(now);if(!set.has(iso(d)))d.setDate(d.getDate()-1);let n=0;while(set.has(iso(d))){n++;d.setDate(d.getDate()-1)}return n}
+function toggleToday(id){const h=habits.find(x=>x.id===id);if(!h)return;h.days=h.days||[];h.days=h.days.includes(todayKey)?h.days.filter(x=>x!==todayKey):[...h.days,todayKey].sort();save();render()}
+function render(){
+ document.getElementById('yearLabel').textContent='January 1 – December 31, '+year;
+ const todayDone=habits.filter(h=>(h.days||[]).includes(todayKey)).length;
+ const current=habits.map(h=>streak(h.days||[]));
+ document.getElementById('habitCount').textContent=habits.length;
+ document.getElementById('todayCount').textContent=todayDone+'/'+habits.length;
+ document.getElementById('longestStreak').textContent=current.length?Math.max(...current):0;
+ document.getElementById('yearCount').textContent=habits.reduce((n,h)=>n+(h.days||[]).filter(s=>s.startsWith(year+'-')).length,0);
+ const root=document.getElementById('habits');root.innerHTML='';document.getElementById('empty').classList.toggle('hidden',habits.length>0);
+ habits.forEach(h=>{
+  const days=new Set(h.days||[]),st=streak([...days]),card=document.createElement('article');card.className='habit';
+  const head=document.createElement('div');head.className='habit-head';const info=document.createElement('div');info.style.minWidth='0';
+  const name=document.createElement('div');name.className='habit-name';name.textContent=h.name;
+  const meta=document.createElement('div');meta.className='habit-meta';meta.textContent=days.size+' '+(days.size===1?'completion':'completions')+' · ';
+  const se=document.createElement('span');se.className='streak';se.textContent='🔥 '+st+' day streak';meta.append(se);info.append(name,meta);
+  const actions=document.createElement('div');actions.className='actions';const mark=document.createElement('button');mark.className='small';const done=days.has(todayKey);mark.textContent=done?'Undo today':'Mark today complete';mark.onclick=()=>toggleToday(h.id);
+  const del=document.createElement('button');del.className='small danger';del.textContent='Delete';del.onclick=()=>{if(confirm('Delete "'+h.name+'" and its history?')){habits=habits.filter(x=>x.id!==h.id);save();render()}};actions.append(mark,del);head.append(info,actions);card.append(head);
+  const status=document.createElement('div');status.className='today-status'+(done?' done':'');status.textContent=done?'✓ Completed today':'Not completed today';card.append(status);
+  const scroll=document.createElement('div');scroll.className='graph-scroll';const area=document.createElement('div');area.className='graph-area';
+  const start=new Date(year,0,1);start.setDate(start.getDate()-start.getDay());const end=new Date(year,11,31);end.setDate(end.getDate()+(6-end.getDay()));
+  const total=Math.round((end-start)/86400000)+1,monthRow=document.createElement('div');monthRow.className='months';
+  for(let m=0;m<12;m++){const first=new Date(year,m,1);const week=Math.floor((first-start)/86400000/7);const label=document.createElement('span');label.className='month-label';label.style.left=(week*16)+'px';label.textContent=first.toLocaleDateString(undefined,{month:'short'});monthRow.append(label)}
+  const line=document.createElement('div');line.className='graph-line';const weekdays=document.createElement('div');weekdays.className='weekday';
+  ['','Mon','','Wed','','Fri',''].forEach(t=>{const s=document.createElement('span');s.textContent=t;weekdays.append(s)});
+  const graph=document.createElement('div');graph.className='graph';
+  for(let i=0;i<total;i++){const d=new Date(start);d.setDate(start.getDate()+i);const key=iso(d),inYear=d.getFullYear()===year,completed=days.has(key),future=d>now;
+   const b=document.createElement('button');b.type='button';b.className='day';b.dataset.level=completed?'4':'0';b.style.visibility=inYear?'visible':'hidden';b.disabled=!inYear||future||key!==todayKey;
+   const state=completed?'Completed':future?'Not yet available':key===todayKey?'Not completed today':'Missed — cannot be backfilled';
+   b.title=fmt(key)+' — '+state;b.setAttribute('aria-label',b.title);if(inYear&&key===todayKey)b.onclick=()=>toggleToday(h.id);graph.append(b);
+  }
+  line.append(weekdays,graph);area.append(monthRow,line);scroll.append(area);card.append(scroll);
+  const legend=document.createElement('div');legend.className='legend';legend.innerHTML='<span>Not completed</span><span class="legend-scale"><i class="day" data-level="0"></i><i class="day" data-level="1"></i><i class="day" data-level="2"></i><i class="day" data-level="3"></i><i class="day" data-level="4"></i></span><span>Completed</span>';card.append(legend);root.append(card);
+ });
+}
+document.getElementById('addForm').addEventListener('submit',e=>{e.preventDefault();const input=document.getElementById('habitInput'),name=input.value.trim();if(!name)return;habits.push({id:uid(),name,days:[]});input.value='';save();render()});
+document.getElementById('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({app:'Habit Garden',version:2,habits},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='habit-garden-backup.json';a.click();URL.revokeObjectURL(a.href)};
+document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();
+document.getElementById('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data.habits))throw Error();if(confirm('Replace your current habits with this backup?')){habits=data.habits;save();render()}}catch(err){alert('That file does not look like a Habit Garden backup.')}e.target.value=''};
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+render();
+})();
+</script></body></html>
